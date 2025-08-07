@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Mes Crédits</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f3f8;            /* fond très clair (légèrement violet) */
+    --card:#ffffff;
+    --muted:#6b7380;
+    --title:#0b1220;
+    --accent:#1671e0;       /* bleu pour FAB et nav active */
+    --progress:#29c45e;     /* vert progression */
+    --shadow: 0 8px 22px rgba(11,17,28,0.08);
+    --radius:16px;
+  }
+
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:var(--bg);color:var(--title);-webkit-font-smoothing:antialiased}
+  .page{max-width:460px;margin:0 auto;padding:20px 18px 100px;box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column;}
+  header{padding:14px 8px 6px;text-align:center;background:transparent;margin-bottom:10px}
+  header h1{margin:6px 0 0;font-size:26px;font-weight:700}
+  /* Cards list */
+  .list{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+  .card{
+    background:var(--card);
+    border-radius:14px;
+    padding:18px;
+    box-shadow:var(--shadow);
+    border: 1px solid rgba(11,17,28,0.03);
+  }
+  .card h3{margin:0 0 8px;font-size:18px;font-weight:700}
+  .card .muted{color:var(--muted);font-size:15px;margin:4px 0}
+  .progress-bar{height:12px;background:rgba(11,17,28,0.06);border-radius:999px;overflow:hidden;margin-top:12px}
+  .progress-bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--progress), #27b851);border-radius:999px;width:0%;transition:width 400ms ease}
+  .next-line{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .next-line .date{color:var(--muted);font-size:13px}
+  .next-line .amount{font-weight:700;color:var(--title)}
+
+  /* Floating action button */
+  .fab{
+    position:fixed;right:20px;bottom:86px;width:64px;height:64px;border-radius:999px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 10px 30px rgba(22,113,224,0.22);border:none;font-size:28px;cursor:pointer;
+  }
+  .fab:active{transform:scale(.98)}
+
+  /* Bottom nav */
+  .bottom-nav{position:fixed;left:0;right:0;bottom:0;height:68px;background:#fff;border-top:1px solid rgba(11,17,28,0.04);display:flex;align-items:center;justify-content:center}
+  .nav{max-width:520px;width:100%;display:flex;justify-content:space-around;align-items:center;padding:8px 18px}
+  .nav .item{font-size:15px;color:#3b4a63;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .nav .item.active{color:var(--accent);font-weight:700}
+  .nav .dot{width:6px;height:6px;border-radius:6px;background:transparent}
+
+  /* modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(8,12,20,0.45);display:none;align-items:center;justify-content:center;z-index:40}
+  .modal{width:92%;max-width:420px;background:var(--card);border-radius:14px;padding:16px;box-shadow:var(--shadow);transform:translateY(8px)}
+  .modal h2{margin:4px 0 10px;font-size:18px}
+  .form-field{margin-top:8px}
+  .form-field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type="text"], input[type="number"], input[type="date"], input[type="range"]{
+    width:100%;padding:10px;border-radius:10px;border:1px solid rgba(11,17,28,0.06);background:transparent;font-size:15px;box-sizing:border-box;color:var(--title)
+  }
+  .modal .row{display:flex;gap:8px}
+  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  .btn{padding:10px 14px;border-radius:10px;border:none;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff;font-weight:700}
+  .btn.ghost{background:transparent;border:1px solid rgba(11,17,28,0.06)}
+  .small-muted{font-size:13px;color:var(--muted);margin-top:8px}
+
+  /* empty state spacing */
+  .spacer{height:140px}
+
+  @media(min-width:600px){
+    .page{padding:28px}
+  }
+</style>
+</head>
+<body>
+  <div class="page" id="app">
+    <header>
+      <h1>Mes Crédits</h1>
+    </header>
+
+    <main style="flex:1">
+      <section class="list" id="creditsList">
+        <!-- Cards inserted here by JS -->
+      </section>
+
+      <div class="spacer"></div>
+    </main>
+
+    <button class="fab" id="openAdd" title="Ajouter un crédit">+</button>
+
+    <div class="bottom-nav" role="navigation" aria-label="Navigation principale">
+      <nav class="nav">
+        <a class="item active" href="#"><span>Accueil</span><span class="dot"></span></a>
+        <a class="item" href="#"><span>Calendrier</span><span class="dot"></span></a>
+        <a class="item" href="#"><span>Statistiques</span><span class="dot"></span></a>
+        <a class="item" href="#"><span>Paramètres</span><span class="dot"></span></a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Modal add -->
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">Ajouter un crédit</h2>
+
+      <div class="form-field">
+        <label for="m-title">Titre</label>
+        <input id="m-title" type="text" placeholder="Ex. Prêt Immobilier">
+      </div>
+
+      <div class="form-field">
+        <label for="m-remaining">Montant restant (€)</label>
+        <input id="m-remaining" type="number" min="0" step="0.01" placeholder="150000">
+      </div>
+
+      <div class="row">
+        <div style="flex:1" class="form-field">
+          <label for="m-next-amount">Prochaine échéance (€)</label>
+          <input id="m-next-amount" type="number" min="0" step="0.01" placeholder="1200">
+        </div>
+        <div style="width:140px" class="form-field">
+          <label for="m-next-date">Date</label>
+          <input id="m-next-date" type="date">
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="m-progress">Progression (%)</label>
+        <input id="m-progress" type="range" min="0" max="100" value="40">
+        <div class="small-muted" id="progressLabel">40 % remboursé</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn ghost" id="closeModal">Annuler</button>
+        <button class="btn primary" id="saveCredit">Ajouter</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Storage key
+  const STORAGE_KEY = 'mes_credits_v1';
+
+  // Default sample data
+  const defaultCredits = [
+    { id: 'c1', title: 'Prêt Immobilier', remaining: 150000, nextAmount: 1200, nextDate: '2025-08-15', pct: 35 },
+    { id: 'c2', title: 'Prêt Auto', remaining: 8000, nextAmount: 300, nextDate: '2025-08-10', pct: 88 }
+  ];
+
+  // Utilities
+  const $ = sel => document.querySelector(sel);
+  const fmt = n => { if (n === null || n === undefined || isNaN(n)) return '—'; return Number(n).toLocaleString('fr-FR', {minimumFractionDigits:0, maximumFractionDigits:2}); };
+
+  // State
+  let credits = [];
+
+  // Load / Save
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      credits = raw ? JSON.parse(raw) : defaultCredits.slice();
+    } catch(e){
+      credits = defaultCredits.slice();
+    }
+    renderList();
+  }
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(credits));
+  }
+
+  // Render one card
+  function renderCard(c){
+    const div = document.createElement('article');
+    div.className = 'card';
+    div.dataset.id = c.id;
+    div.innerHTML = `
+      <h3>${escapeHtml(c.title)}</h3>
+      <div class="muted">Montant restant : <strong>${fmt(c.remaining)} €</strong></div>
+      <div class="muted">Prochaine échéance : <strong>${fmt(c.nextAmount)} €</strong> <span style="color:var(--muted)">le ${formatDate(c.nextDate)}</span></div>
+      <div class="progress-bar" aria-hidden="true"><i style="width:${clamp(c.pct,0,100)}%"></i></div>
+      <div class="next-line">
+        <div class="date small-muted">${c.pct}% remboursé</div>
+        <div class="amount small-muted"> </div>
+      </div>
+    `;
+    // click to edit or remove (optional)
+    div.addEventListener('contextmenu', (e)=>{
+      e.preventDefault();
+      if(confirm('Supprimer ce crédit ?')) {
+        credits = credits.filter(x => x.id !== c.id);
+        save();
+        renderList();
+      }
+    });
+    return div;
+  }
+
+  function renderList(){
+    const container = document.getElementById('creditsList');
+    container.innerHTML = '';
+    if (credits.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'card';
+      empty.innerHTML = '<div style="text-align:center;color:var(--muted)">Aucun crédit — appuie sur + pour en ajouter</div>';
+      container.appendChild(empty);
+      return;
+    }
+    credits.forEach(c => container.appendChild(renderCard(c)));
+  }
+
+  // helpers
+  function uid(prefix='id'){ return prefix + Math.random().toString(36).slice(2,9); }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, Number(v)||0)); }
+  function formatDate(d){
+    if(!d) return '—';
+    try{
+      const dt = new Date(d);
+      if(isNaN(dt)) return d;
+      return dt.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit', year:'numeric'});
+    } catch(e){ return d; }
+  }
+  function escapeHtml(str){ return String(str).replace(/[&<>"']/g, s=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s])); }
+
+  // Modal controls
+  const modal = $('#modal');
+  $('#openAdd').addEventListener('click', ()=> openModal());
+  $('#closeModal').addEventListener('click', ()=> closeModal());
+  modal.addEventListener('click', (e)=> { if(e.target === modal) closeModal(); });
+
+  const mTitle = $('#m-title');
+  const mRem = $('#m-remaining');
+  const mNextAmt = $('#m-next-amount');
+  const mNextDate = $('#m-next-date');
+  const mProgress = $('#m-progress');
+  const progressLabel = $('#progressLabel');
+
+  mProgress.addEventListener('input', ()=> progressLabel.textContent = mProgress.value + ' % remboursé');
+
+  $('#saveCredit').addEventListener('click', ()=>{
+    const title = mTitle.value.trim() || 'Nouveau crédit';
+    const remaining = parseFloat(mRem.value) || 0;
+    const nextAmount = parseFloat(mNextAmt.value) || 0;
+    const nextDate = mNextDate.value || '';
+    const pct = clamp(mProgress.value, 0, 100);
+
+    const newC = { id: uid('c'), title, remaining, nextAmount, nextDate, pct };
+    credits.unshift(newC);
+    save();
+    renderList();
+    closeModal();
+    clearModal();
+  });
+
+  function openModal(){
+    modal.style.display = 'flex';
+    // focus input
+    setTimeout(()=> mTitle.focus(), 120);
+  }
+  function closeModal(){ modal.style.display = 'none'; }
+  function clearModal(){ mTitle.value=''; mRem.value=''; mNextAmt.value=''; mNextDate.value=''; mProgress.value=40; progressLabel.textContent = '40 % remboursé'; }
+
+  // keyboard ESC closes modal
+  document.addEventListener('keydown', (e)=> { if(e.key === 'Escape') closeModal(); });
+
+  // init
+  load();
+</script>
+</body>
+</html>
